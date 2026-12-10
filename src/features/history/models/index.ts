@@ -43,6 +43,9 @@ export type HistoryEntry = HistorySaveEntry | HistoryExternalEntry;
 export const entryModifiedOn = (entry: HistoryEntry): string | undefined =>
   entry.kind === 'save' ? entry.modifiedOnAfter : entry.modifiedOn;
 
+export const sameInstant = (a?: string, b?: string) =>
+  !!a && !!b && new Date(a).getTime() === new Date(b).getTime();
+
 // A save, or a change made outside the extension. External items come either
 // from a recorded entry or, for a change nobody has saved over yet, from
 // comparing the newest entry against the group as it stands right now.

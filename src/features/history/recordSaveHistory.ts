@@ -8,6 +8,7 @@ import {
   entryModifiedOn,
   type HistoryActor,
   type HistoryEntry,
+  sameInstant,
 } from './models';
 
 const toIso = (date?: Date) =>
@@ -45,7 +46,11 @@ export const buildHistoryEntries = (
       // Only a group we have written before can have drifted away from us;
       // for one we are saving for the first time there is nothing to compare.
       const lastKnown = lastKnownModifiedOn.get(r.groupId);
-      if (lastKnown && modifiedOnBefore && lastKnown !== modifiedOnBefore) {
+      if (
+        lastKnown &&
+        modifiedOnBefore &&
+        !sameInstant(lastKnown, modifiedOnBefore)
+      ) {
         entries.push({
           kind: 'external',
           id: makeId(),

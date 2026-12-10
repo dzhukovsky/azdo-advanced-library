@@ -143,6 +143,18 @@ describe('buildHistoryEntries', () => {
     expect(entries.map((e) => e.kind)).toEqual(['save']);
   });
 
+  test('the stored modifiedOn is compared as an instant, not as text', () => {
+    const entries = buildHistoryEntries(
+      outcome,
+      actor,
+      '2026-01-02T00:00:01Z',
+      () => 'fixed-id',
+      [previousSave('2026-01-01T00:00:00Z')],
+    );
+
+    expect(entries.map((e) => e.kind)).toEqual(['save']);
+  });
+
   test('a group saved for the first time has nothing to compare against', () => {
     const entries = buildHistoryEntries(
       outcome,

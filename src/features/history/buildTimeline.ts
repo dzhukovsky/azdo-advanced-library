@@ -1,11 +1,9 @@
 import {
   entryModifiedOn,
   type HistoryEntry,
+  sameInstant,
   type TimelineItem,
 } from './models';
-
-const sameInstant = (a?: string, b?: string) =>
-  !!a && !!b && new Date(a).getTime() === new Date(b).getTime();
 
 /**
  * entries: newest-first for ALL groups; currentModifiedOn: groupId -> ISO of the
@@ -28,7 +26,23 @@ export const buildTimeline = (
   const timeline: TimelineItem[] = [];
   const groupsSeen = new Set<number>();
 
+  const olderModifiedOn = new Map<number, string | undefined>();
+  const accountedFor = new Set<HistoryEntry>();
+  for (const entry of [...entries].reverse()) {
+    if (
+      entry.kind === 'external' &&
+      sameInstant(entry.modifiedOn, olderModifiedOn.get(entry.groupId))
+    ) {
+      accountedFor.add(entry);
+    }
+    olderModifiedOn.set(entry.groupId, entryModifiedOn(entry));
+  }
+
   for (const entry of entries) {
+    if (accountedFor.has(entry)) {
+      continue;
+    }
+
     if (!groupsSeen.has(entry.groupId)) {
       groupsSeen.add(entry.groupId);
 

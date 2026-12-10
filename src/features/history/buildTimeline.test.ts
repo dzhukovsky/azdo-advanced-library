@@ -76,6 +76,28 @@ describe('buildTimeline', () => {
     });
   });
 
+  test('a recorded external change the previous entry already accounts for is dropped', () => {
+    const entries = [
+      entry({
+        id: 'after',
+        timestamp: '2026-01-04T00:00:00Z',
+        modifiedOnBefore: '2026-01-03T00:00:00.230Z',
+        modifiedOnAfter: '2026-01-04T00:00:00Z',
+      }),
+      external({ id: 'ext', modifiedOn: '2026-01-03T00:00:00.23Z' }),
+      entry({
+        id: 'before',
+        timestamp: '2026-01-03T00:00:01Z',
+        modifiedOnBefore: '2026-01-01T00:00:00Z',
+        modifiedOnAfter: '2026-01-03T00:00:00.230Z',
+      }),
+    ];
+
+    const timeline = buildTimeline(entries, { 1: '2026-01-04T00:00:00Z' });
+
+    expect(timeline.map((t) => t.kind)).toEqual(['entry', 'entry']);
+  });
+
   test('markers are ordered by when the external change happened', () => {
     const entries = [
       entry({
