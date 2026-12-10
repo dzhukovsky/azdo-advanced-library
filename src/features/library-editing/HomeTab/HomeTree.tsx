@@ -110,7 +110,7 @@ const useColumns = (itemProvider: ITreeItemProvider<HomeTreeItem>) => {
   return { columns, renderRow };
 };
 
-const filterFunc: FilterFunc<HomeTreeItem> = (item, filterText) => {
+export const filterFunc: FilterFunc<HomeTreeItem> = (item, filterText) => {
   if (!filterText || !item) {
     return true;
   }
@@ -122,6 +122,7 @@ const filterFunc: FilterFunc<HomeTreeItem> = (item, filterText) => {
     case 'groupVariable':
     case 'fileProperty':
       return (
+        item.data.isNew ||
         item.data.name.value?.toLocaleLowerCase().includes(filterText) ||
         item.data.value.value?.toLocaleLowerCase().includes(filterText)
       );
