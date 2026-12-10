@@ -1,28 +1,11 @@
-import {
-  CommonServiceIds,
-  type IExtensionDataService,
-} from 'azure-devops-extension-api';
 import * as SDK from 'azure-devops-extension-sdk';
+import { getExtensionDataManager } from '@/shared/api/extensionData';
 import type { MatrixView } from '../models';
-
-const getDataManager = async () => {
-  await SDK.ready();
-
-  const dataService = await SDK.getService<IExtensionDataService>(
-    CommonServiceIds.ExtensionDataService,
-  );
-  const accessToken = await SDK.getAccessToken();
-
-  return dataService.getExtensionDataManager(
-    SDK.getExtensionContext().id,
-    accessToken,
-  );
-};
 
 const getViewsKey = () => `matrix-views-${SDK.getWebContext().project.id}`;
 
 export const getMatrixViews = async (): Promise<MatrixView[]> => {
-  const dataManager = await getDataManager();
+  const dataManager = await getExtensionDataManager();
   const views = await dataManager.getValue<MatrixView[]>(getViewsKey(), {
     defaultValue: [],
   });
@@ -33,6 +16,6 @@ export const getMatrixViews = async (): Promise<MatrixView[]> => {
 export const saveMatrixViews = async (
   views: MatrixView[],
 ): Promise<MatrixView[]> => {
-  const dataManager = await getDataManager();
+  const dataManager = await getExtensionDataManager();
   return dataManager.setValue(getViewsKey(), views);
 };
