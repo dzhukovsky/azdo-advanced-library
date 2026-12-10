@@ -26,7 +26,7 @@ import type { FilterFunc } from '@/shared/components/Tree/useFiltering';
 import { useObservableFiltering } from '@/shared/components/Tree/useFiltering';
 import { useRowRenderer } from '@/shared/components/Tree/useRowRenderer';
 import { hasEqualValues } from './hasEqualValues';
-import { MatrixGroupsContext } from './MatrixCards';
+import { MatrixCardProvider } from './MatrixCards';
 import { folderRenderer, variableRenderer } from './renderers';
 
 export type VariableGroupName = {
@@ -37,6 +37,7 @@ export type VariableGroupName = {
 export type MatrixTreeProps = {
   items: IReadonlyObservableArray<ITreeItem<MatrixTreeItem>>;
   groupNames: VariableGroupName[];
+  variables: IReadonlyObservableArray<ObservableMatrixVariable>;
   filter: IFilter;
   loading?: boolean;
   hideEqualValues?: boolean;
@@ -158,6 +159,7 @@ const useColumns = (
 export const MatrixTree = ({
   items,
   groupNames,
+  variables,
   filter,
   loading,
   hideEqualValues,
@@ -199,7 +201,7 @@ export const MatrixTree = ({
           className="flex-grow bolt-card-no-vertical-padding"
           contentProps={{ contentPadding: false }}
         >
-          <MatrixGroupsContext.Provider value={groupNames}>
+          <MatrixCardProvider groups={groupNames} variables={variables}>
             <Tree<MatrixTreeItem>
               id={'variables-tree'}
               className="text-field-table-wrap"
@@ -220,7 +222,7 @@ export const MatrixTree = ({
                 }
               }}
             />
-          </MatrixGroupsContext.Provider>
+          </MatrixCardProvider>
         </Card>
         <div className="flex-row margin-vertical-16">
           <Button

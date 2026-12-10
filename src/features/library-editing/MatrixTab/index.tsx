@@ -17,11 +17,7 @@ import {
   type MatrixTreeItem,
   type VariableGroupName,
 } from './MatrixTree';
-import {
-  collectFolderPaths,
-  findTreeItem,
-  mapTreeItems,
-} from './mapTreeItems';
+import { collectFolderPaths, findTreeItem, mapTreeItems } from './mapTreeItems';
 
 export type MatrixTabProps = {
   filter: IFilter;
@@ -181,6 +177,7 @@ export const MatrixTab = ({
   return (
     <MatrixTree
       groupNames={state.groupNames}
+      variables={state.provider.variables}
       items={state.items}
       filter={filter}
       loading={isLoading}

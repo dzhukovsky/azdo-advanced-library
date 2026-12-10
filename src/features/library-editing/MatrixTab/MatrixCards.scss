@@ -39,8 +39,61 @@
     color: var(--status-info-foreground);
 }
 
-.matrix-card-copy.bolt-button.icon-only.subtle {
+.matrix-card-toggle.bolt-button.icon-only.subtle {
     flex-shrink: 0;
     margin: -5px -7px -5px auto;
     padding: 4px;
+
+    svg {
+        font-size: 16px;
+    }
+
+    &[aria-pressed="true"] {
+        color: var(--communication-foreground);
+    }
+}
+
+.matrix-card-value.with-macros {
+    line-height: 22px;
+}
+
+.matrix-macro-pill {
+    padding: 2px 4px;
+    border: 1px solid color-mix(in srgb, var(--macro-hue) 35%, var(--callout-background-color));
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--macro-hue) 12%, var(--callout-background-color));
+    color: color-mix(in srgb, var(--macro-hue) 60%, var(--text-primary-color));
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+
+    .matrix-macro-pill {
+        padding-block: 1px;
+
+        .matrix-macro-pill {
+            padding-block: 0;
+        }
+    }
+}
+
+.matrix-macro-depth-0 {
+    --macro-hue: #0078d4;
+}
+
+.matrix-macro-depth-1 {
+    --macro-hue: #e43ba6;
+}
+
+.matrix-macro-depth-2 {
+    --macro-hue: #eaa300;
+}
+
+.matrix-macro-cycle {
+    color: var(--status-error-foreground);
+    text-decoration: underline wavy;
+}
+
+.bolt-callout.matrix-macro-tooltip {
+    animation-delay: 300ms;
+    animation-fill-mode: backwards;
+    pointer-events: none;
 }

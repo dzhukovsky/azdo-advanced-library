@@ -2,7 +2,7 @@ import { Observer } from 'azure-devops-ui/Observer';
 import { css } from 'azure-devops-ui/Util';
 import { secretNameIconProps } from '@/shared/components/SecretVariableType';
 import { TextFieldCell } from '@/shared/components/TextFieldCell';
-import { ComparisonCard, ValueCard } from '../MatrixCards';
+import { ComparisonCard, showsMacros, ValueCard } from '../MatrixCards';
 import type { MatrixTreeRenderer } from '../MatrixTree';
 import { NameActions } from './NameActions';
 import { ValueActions } from './ValueActions';
@@ -56,10 +56,14 @@ export const variableRenderer: MatrixTreeRenderer['variable'] = {
                 renderHoverCard={() => (
                   <ValueCard
                     groupName={columnName}
-                    cell={variable}
+                    groupId={+columnId}
                     variable={data}
                   />
                 )}
+                shouldShowHoverCard={(input) =>
+                  input.scrollWidth > input.clientWidth ||
+                  showsMacros(data, variable)
+                }
                 onChange={(e) => {
                   variable.value.value = e.target.value;
                 }}
