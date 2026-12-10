@@ -17,6 +17,7 @@ export type TextFieldCellProps = {
    * keeps its always-visible state icon on the right). */
   hideErrorIcon?: boolean;
   renderHoverCard?: () => ReactNode;
+  shouldShowHoverCard?: (input: HTMLElement) => boolean;
 } & Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
   | 'className'
@@ -39,6 +40,7 @@ export function TextFieldCell({
   iconProps,
   hideErrorIcon,
   renderHoverCard,
+  shouldShowHoverCard,
   className,
   ...inputProps
 }: TextFieldCellProps) {
@@ -88,7 +90,12 @@ export function TextFieldCell({
           <span className="flex-row text-field-container">
             {iconProps && <Icon {...iconProps} />}
             {renderHoverCard && !isPasswordField ? (
-              <HoverCard renderContent={renderHoverCard}>{input}</HoverCard>
+              <HoverCard
+                renderContent={renderHoverCard}
+                shouldShow={shouldShowHoverCard}
+              >
+                {input}
+              </HoverCard>
             ) : (
               <Tooltip
                 text={value}

@@ -182,6 +182,238 @@ describe('HoverCard', () => {
     expect(card()).toBeNull();
   });
 
+  test('moving from the card onto another anchor switches to its card', () => {
+    jest.useFakeTimers();
+    const [first, second] = anchors(twoCells());
+    hover(first);
+
+    act(() => {
+      Simulate.mouseLeave(first);
+      surface().dispatchEvent(new MouseEvent('mouseenter'));
+      Simulate.mouseEnter(second);
+      surface().dispatchEvent(
+        new MouseEvent('mouseleave', { relatedTarget: second }),
+      );
+      jest.advanceTimersByTime(150);
+    });
+
+    expect(card()?.classList.contains('leaving')).toBe(false);
+    expect(card()?.textContent).toBe('second');
+  });
+
+  test('moving from the card back onto its anchor keeps it open', () => {
+    jest.useFakeTimers();
+    const [first] = anchors(twoCells());
+    hover(first);
+
+    act(() => {
+      Simulate.mouseLeave(first);
+      surface().dispatchEvent(new MouseEvent('mouseenter'));
+      Simulate.mouseEnter(first);
+      surface().dispatchEvent(
+        new MouseEvent('mouseleave', { relatedTarget: first }),
+      );
+      jest.advanceTimersByTime(1000);
+    });
+
+    expect(card()?.classList.contains('leaving')).toBe(false);
+    expect(card()?.textContent).toBe('first');
+  });
+
+  test('moving from the card across another anchor and away closes it', () => {
+    jest.useFakeTimers();
+    const [first, second] = anchors(twoCells());
+    hover(first);
+
+    act(() => {
+      Simulate.mouseLeave(first);
+      surface().dispatchEvent(new MouseEvent('mouseenter'));
+      Simulate.mouseEnter(second);
+      surface().dispatchEvent(
+        new MouseEvent('mouseleave', { relatedTarget: second }),
+      );
+      jest.advanceTimersByTime(50);
+      Simulate.mouseLeave(second);
+      jest.advanceTimersByTime(100);
+    });
+
+    expect(card()).toBeNull();
+  });
+
+  describe('with shouldShow', () => {
+    const cells = (shouldShow: (anchor: HTMLElement) => boolean) =>
+      anchors(
+        render(
+          <>
+            <HoverCard renderContent={() => 'first'}>
+              <input />
+            </HoverCard>
+            <HoverCard renderContent={() => 'second'} shouldShow={shouldShow}>
+              <input />
+            </HoverCard>
+          </>,
+        ),
+      );
+
+    test('asks with the anchor and opens when it agrees', () => {
+      jest.useFakeTimers();
+      const shouldShow = mock(() => true);
+      const [, second] = cells(shouldShow);
+
+      hover(second);
+
+      expect(shouldShow).toHaveBeenCalledWith(second);
+      expect(card()?.textContent).toBe('second');
+    });
+
+    test('never opens when it refuses', () => {
+      jest.useFakeTimers();
+      const [, second] = cells(() => false);
+
+      hover(second);
+
+      expect(card()).toBeNull();
+    });
+
+    test('moving onto a refusing anchor closes the open card', () => {
+      jest.useFakeTimers();
+      const [first, second] = cells(() => false);
+      hover(first);
+
+      act(() => {
+        Simulate.mouseLeave(first);
+        Simulate.mouseEnter(second);
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(card()).toBeNull();
+    });
+  });
+
+  describe('after a click inside the card', () => {
+    const pin = () => {
+      jest.useFakeTimers();
+      const [first, second] = anchors(twoCells());
+      hover(first);
+      act(() => {
+        Simulate.mouseLeave(first);
+        surface().dispatchEvent(new MouseEvent('mouseenter'));
+        surface()
+          .querySelector('.hover-card')
+          ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      });
+      return { first, second };
+    };
+
+    test('stays open when the pointer leaves', () => {
+      pin();
+
+      act(() => {
+        surface().dispatchEvent(
+          new MouseEvent('mouseleave', { relatedTarget: document.body }),
+        );
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(card()?.classList.contains('leaving')).toBe(false);
+      expect(card()?.textContent).toBe('first');
+    });
+
+    test('ignores hovering other anchors', () => {
+      const { second } = pin();
+
+      act(() => {
+        surface().dispatchEvent(
+          new MouseEvent('mouseleave', { relatedTarget: second }),
+        );
+        Simulate.mouseEnter(second);
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(card()?.textContent).toBe('first');
+    });
+
+    test('closes on a click outside', () => {
+      pin();
+
+      act(() => {
+        document.body.dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true }),
+        );
+      });
+
+      expect(card()).toBeNull();
+    });
+
+    test('hovering works again once it closed', () => {
+      const { second } = pin();
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      });
+
+      hover(second);
+
+      expect(card()?.textContent).toBe('second');
+    });
+  });
+
+  describe('wheel over the card', () => {
+    const scrollable = (scrollTop: number) => {
+      const container = render(
+        <div style={{ overflowY: 'auto' }}>
+          <HoverCard renderContent={() => 'first'}>
+            <input />
+          </HoverCard>
+        </div>,
+      );
+      const scroller = container.querySelector('div') as HTMLElement;
+      Object.defineProperties(scroller, {
+        scrollTop: { value: scrollTop },
+        scrollHeight: { value: 1000 },
+        clientHeight: { value: 200 },
+      });
+      scroller.scrollBy = mock() as never;
+      const [anchor] = anchors(container);
+      hover(anchor);
+      return scroller;
+    };
+
+    const wheel = (init: WheelEventInit) => {
+      const event = new WheelEvent('wheel', { cancelable: true, ...init });
+      surface().dispatchEvent(event);
+      return event;
+    };
+
+    test('scrolls the container of the anchor instead of the page', () => {
+      jest.useFakeTimers();
+      const scroller = scrollable(0);
+
+      const event = wheel({ deltaY: 120 });
+
+      expect(scroller.scrollBy).toHaveBeenCalledWith({ left: 0, top: 120 });
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    test('converts line deltas to pixels', () => {
+      jest.useFakeTimers();
+      const scroller = scrollable(0);
+
+      wheel({ deltaY: 3, deltaMode: WheelEvent.DOM_DELTA_LINE });
+
+      expect(scroller.scrollBy).toHaveBeenCalledWith({ left: 0, top: 48 });
+    });
+
+    test('leaves the event alone when the container cannot scroll further', () => {
+      jest.useFakeTimers();
+      const scroller = scrollable(800);
+
+      const event = wheel({ deltaY: 120 });
+
+      expect(scroller.scrollBy).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
   test('clicks inside the card reach its own buttons but not the host', () => {
     jest.useFakeTimers();
     const onHostClick = mock();

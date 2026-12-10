@@ -1,7 +1,7 @@
 .hover-card-surface {
     z-index: 1000000;
     width: max-content;
-    max-width: min(560px, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
 
     &.leaving {
         animation: hover-card-fade-out ease-in forwards;
