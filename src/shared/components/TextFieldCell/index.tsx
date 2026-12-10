@@ -5,6 +5,8 @@ import { Icon, IconSize, type IIconProps } from 'azure-devops-ui/Icon';
 import { Observer } from 'azure-devops-ui/Observer';
 import { Tooltip } from 'azure-devops-ui/TooltipEx';
 import { css } from 'azure-devops-ui/Util';
+import type { ReactNode } from 'react';
+import { HoverCard } from '@/shared/components/HoverCard';
 import type { State } from '@/shared/components/StateIcon';
 
 export type TextFieldCellProps = {
@@ -14,6 +16,7 @@ export type TextFieldCellProps = {
   /** For contexts that already show the error elsewhere (the preview dialog
    * keeps its always-visible state icon on the right). */
   hideErrorIcon?: boolean;
+  renderHoverCard?: () => ReactNode;
 } & Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
   | 'className'
@@ -35,6 +38,7 @@ export function TextFieldCell({
   state,
   iconProps,
   hideErrorIcon,
+  renderHoverCard,
   className,
   ...inputProps
 }: TextFieldCellProps) {
@@ -63,29 +67,37 @@ export function TextFieldCell({
       {({ value }) => {
         value ??= '';
 
+        const input = (
+          <input
+            className={css(
+              'bolt-textfield-input text-ellipsis flex-grow',
+              iconProps && 'bolt-textfield-input-with-prefix',
+              state.type === 'Deleted' && 'state-deleted',
+              state.type === 'Error' && 'state-error',
+              className,
+            )}
+            value={value}
+            spellCheck={false}
+            disabled={state.type === 'Deleted'}
+            data-form-type="other"
+            {...inputProps}
+          />
+        );
+
         return (
           <span className="flex-row text-field-container">
             {iconProps && <Icon {...iconProps} />}
-            <Tooltip
-              text={value}
-              disabled={isPasswordField}
-              overflowOnly={true}
-            >
-              <input
-                className={css(
-                  'bolt-textfield-input text-ellipsis flex-grow',
-                  iconProps && 'bolt-textfield-input-with-prefix',
-                  state.type === 'Deleted' && 'state-deleted',
-                  state.type === 'Error' && 'state-error',
-                  className,
-                )}
-                value={value}
-                spellCheck={false}
-                disabled={state.type === 'Deleted'}
-                data-form-type="other"
-                {...inputProps}
-              />
-            </Tooltip>
+            {renderHoverCard && !isPasswordField ? (
+              <HoverCard renderContent={renderHoverCard}>{input}</HoverCard>
+            ) : (
+              <Tooltip
+                text={value}
+                disabled={isPasswordField}
+                overflowOnly={true}
+              >
+                {input}
+              </Tooltip>
+            )}
           </span>
         );
       }}

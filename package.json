@@ -20,6 +20,8 @@
     "package:dev": "bun run build && tfx extension create --manifests vss-extension.json --overrides-file vss-extension.dev.json"
   },
   "dependencies": {
+    "@floating-ui/react-dom": "^2.1.9",
+    "@fluentui/react-icons": "^2.0.348",
     "@tanstack/react-query": "^4.44.0",
     "azure-devops-extension-api": "^5.275.0",
     "azure-devops-extension-sdk": "^5.0.0",

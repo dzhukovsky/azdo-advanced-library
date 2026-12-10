@@ -11,7 +11,7 @@ import type {
   ITreeItem,
   ITreeItemProvider,
 } from 'azure-devops-ui/Utilities/TreeItemProvider';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import type { ObservableMatrixVariable } from '@/features/variable-groups/models';
 import { logoUrl } from '@/shared/assets/logo';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -24,10 +24,9 @@ import type { TreeItemProviderProp } from '@/shared/components/Tree/treeProps';
 import type { TreeRenderer, TypedData } from '@/shared/components/Tree/types';
 import type { FilterFunc } from '@/shared/components/Tree/useFiltering';
 import { useObservableFiltering } from '@/shared/components/Tree/useFiltering';
-import type { RowFocusChangeHandler } from '@/shared/components/Tree/useRowRenderer';
 import { useRowRenderer } from '@/shared/components/Tree/useRowRenderer';
-import { ComparisonPanel } from './ComparisonPanel';
 import { hasEqualValues } from './hasEqualValues';
+import { MatrixGroupsContext } from './MatrixCards';
 import { folderRenderer, variableRenderer } from './renderers';
 
 export type VariableGroupName = {
@@ -40,7 +39,6 @@ export type MatrixTreeProps = {
   groupNames: VariableGroupName[];
   filter: IFilter;
   loading?: boolean;
-  showComparison?: boolean;
   hideEqualValues?: boolean;
   addNewVariable: () => ObservableMatrixVariable;
   onToggleItem?: (data: MatrixTreeItem, expanded: boolean) => void;
@@ -69,7 +67,7 @@ const renderers: MatrixTreeRenderer = {
   variable: variableRenderer,
 };
 
-const createFilterFunc =
+export const createFilterFunc =
   (
     hideEqualValues: boolean,
     groupIds: readonly number[],
@@ -93,8 +91,9 @@ const createFilterFunc =
         );
       case 'variable':
         return (
-          (!filterText || item.data.search(filterText)) &&
-          (!hideEqualValues || !hasEqualValues(item.data, groupIds))
+          item.data.name.isNew ||
+          ((!filterText || item.data.search(filterText)) &&
+            (!hideEqualValues || !hasEqualValues(item.data, groupIds)))
         );
     }
   };
@@ -161,7 +160,6 @@ export const MatrixTree = ({
   groupNames,
   filter,
   loading,
-  showComparison,
   hideEqualValues,
   addNewVariable,
   onToggleItem,
@@ -185,26 +183,7 @@ export const MatrixTree = ({
   );
   const { columns } = useColumns(groupNames, filteredItems);
 
-  const [focusedVariable, setFocusedVariable] =
-    useState<ObservableMatrixVariable>();
-  // "Last focus wins": moving focus between rows fires the new row's focus
-  // before the old row's (debounced) blur, so a blur only clears the state
-  // if its row is still the one being shown.
-  const onRowFocusChange = useCallback<RowFocusChangeHandler<MatrixTreeItem>>(
-    (item, hasFocus) => {
-      const data = item.underlyingItem.data;
-      if (data.type !== 'variable') {
-        return;
-      }
-
-      setFocusedVariable((prev) =>
-        hasFocus ? data.data : prev === data.data ? undefined : prev,
-      );
-    },
-    [],
-  );
-
-  const renderRow = useRowRenderer(columns, onRowFocusChange);
+  const renderRow = useRowRenderer(columns);
   const treeContainerRef = useRef<HTMLDivElement>(null);
   const hasFilter = !!filter.getFilterItemValue<string>('keyword');
   return (
@@ -220,30 +199,29 @@ export const MatrixTree = ({
           className="flex-grow bolt-card-no-vertical-padding"
           contentProps={{ contentPadding: false }}
         >
-          <Tree<MatrixTreeItem>
-            id={'variables-tree'}
-            className="text-field-table-wrap"
-            columns={columns}
-            itemProvider={
-              (loading
-                ? getLoadingProvider()
-                : filteredItems) as TreeItemProviderProp<MatrixTreeItem>
-            }
-            showLines={false}
-            virtualize={false}
-            renderRow={renderRow}
-            onToggle={(_, item) => {
-              if (item.underlyingItem.childItems?.length) {
-                const expanded = !item.underlyingItem.expanded;
-                filteredItems.toggle(item.underlyingItem);
-                onToggleItem?.(item.underlyingItem.data, expanded);
+          <MatrixGroupsContext.Provider value={groupNames}>
+            <Tree<MatrixTreeItem>
+              id={'variables-tree'}
+              className="text-field-table-wrap"
+              columns={columns}
+              itemProvider={
+                (loading
+                  ? getLoadingProvider()
+                  : filteredItems) as TreeItemProviderProp<MatrixTreeItem>
               }
-            }}
-          />
+              showLines={false}
+              virtualize={false}
+              renderRow={renderRow}
+              onToggle={(_, item) => {
+                if (item.underlyingItem.childItems?.length) {
+                  const expanded = !item.underlyingItem.expanded;
+                  filteredItems.toggle(item.underlyingItem);
+                  onToggleItem?.(item.underlyingItem.data, expanded);
+                }
+              }}
+            />
+          </MatrixGroupsContext.Provider>
         </Card>
-        {showComparison && focusedVariable && (
-          <ComparisonPanel variable={focusedVariable} groupNames={groupNames} />
-        )}
         <div className="flex-row margin-vertical-16">
           <Button
             iconProps={{ iconName: 'Add' }}

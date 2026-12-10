@@ -2,6 +2,7 @@ import { Observer } from 'azure-devops-ui/Observer';
 import { css } from 'azure-devops-ui/Util';
 import { secretNameIconProps } from '@/shared/components/SecretVariableType';
 import { TextFieldCell } from '@/shared/components/TextFieldCell';
+import { ComparisonCard, ValueCard } from '../MatrixCards';
 import type { MatrixTreeRenderer } from '../MatrixTree';
 import { NameActions } from './NameActions';
 import { ValueActions } from './ValueActions';
@@ -16,6 +17,7 @@ export const variableRenderer: MatrixTreeRenderer['variable'] = {
             state={state}
             placeholder="Name (required)"
             iconProps={secretNameIconProps(isSecret)}
+            renderHoverCard={() => <ComparisonCard variable={data} />}
             onChange={(e) => {
               data.name.name.value = e.target.value;
             }}
@@ -26,7 +28,7 @@ export const variableRenderer: MatrixTreeRenderer['variable'] = {
     renderActions: ({ data }) => <NameActions data={data} />,
   },
   value: {
-    renderCell: ({ data, columnId }) => {
+    renderCell: ({ data, columnId, columnName }) => {
       const variable = data.values[+columnId];
       if (!variable) {
         return null;
@@ -51,6 +53,13 @@ export const variableRenderer: MatrixTreeRenderer['variable'] = {
                 className={css(isUndefined && 'text-null')}
                 readOnly={isUndefined}
                 placeholder={isUndefined ? 'NULL' : undefined}
+                renderHoverCard={() => (
+                  <ValueCard
+                    groupName={columnName}
+                    cell={variable}
+                    variable={data}
+                  />
+                )}
                 onChange={(e) => {
                   variable.value.value = e.target.value;
                 }}

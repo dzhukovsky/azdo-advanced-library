@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, jest, test } from 'bun:test';
 import ReactDOM from 'react-dom';
+import { act, Simulate } from 'react-dom/test-utils';
+import { HoverCardProvider } from '@/shared/components/HoverCard';
 import { States } from '@/shared/components/StateIcon';
 import { TextFieldCell } from '.';
 
@@ -9,7 +11,12 @@ const render = (element: React.ReactElement) => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   containers.push(container);
-  ReactDOM.render(element, container);
+  act(() => {
+    ReactDOM.render(
+      <HoverCardProvider>{element}</HoverCardProvider>,
+      container,
+    );
+  });
   return container;
 };
 
@@ -18,6 +25,7 @@ afterEach(() => {
     ReactDOM.unmountComponentAtNode(container);
     container.remove();
   }
+  jest.useRealTimers();
 });
 
 describe('TextFieldCell', () => {
@@ -89,5 +97,34 @@ describe('TextFieldCell', () => {
     expect(
       container.querySelector('.ms-Icon--fluent-KeyRegular'),
     ).not.toBeNull();
+  });
+
+  test.each([
+    ['text', 'Value: abc'],
+    ['password', undefined],
+  ])('a %s field shows %p in its hover card', (type, expected) => {
+    jest.useFakeTimers();
+    const container = render(
+      <TextFieldCell
+        value="abc"
+        state={States.Unchanged}
+        type={type}
+        renderHoverCard={() => 'Value: abc'}
+        readOnly
+      />,
+    );
+    const input = container.querySelector('input');
+    if (!input) {
+      throw new Error('unreachable');
+    }
+
+    act(() => {
+      Simulate.mouseEnter(input);
+      jest.advanceTimersByTime(500);
+    });
+
+    expect(
+      document.querySelector('.hover-card-surface:not([hidden])')?.textContent,
+    ).toBe(expected);
   });
 });

@@ -27,7 +27,6 @@ export type MatrixTabProps = {
   filter: IFilter;
   groupIds?: number[];
   groupingPatterns?: string[];
-  showComparison?: boolean;
   hideEqualValues?: boolean;
   onTabContextChange: (model: LibraryTabModel | undefined) => void;
 };
@@ -99,7 +98,6 @@ export const MatrixTab = ({
   filter,
   groupIds,
   groupingPatterns,
-  showComparison,
   hideEqualValues,
   onTabContextChange,
 }: MatrixTabProps) => {
@@ -186,7 +184,6 @@ export const MatrixTab = ({
       items={state.items}
       filter={filter}
       loading={isLoading}
-      showComparison={showComparison}
       hideEqualValues={hideEqualValues}
       addNewVariable={() => state.provider.addNewVariable()}
       onToggleItem={(data, expanded) => {

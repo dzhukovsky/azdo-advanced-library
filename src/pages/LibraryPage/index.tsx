@@ -39,7 +39,6 @@ export const LibraryPage = () => {
   const [isManageViewsOpen, setIsManageViewsOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [pendingTab, setPendingTab] = useState<string>();
-  const [showComparison, setShowComparison] = useState(false);
   const [hideEqualValues, setHideEqualValues] = useState(false);
   const [allFoldersExpanded, setAllFoldersExpanded] = useState(false);
 
@@ -87,8 +86,6 @@ export const LibraryPage = () => {
     openHistory,
     isMatrixTab
       ? {
-          showComparison,
-          setShowComparison,
           hideEqualValues,
           setHideEqualValues,
           allFoldersExpanded,
@@ -101,7 +98,6 @@ export const LibraryPage = () => {
     setQueryParams,
     filter,
     registerTabModel,
-    showComparison,
     hideEqualValues,
   );
 

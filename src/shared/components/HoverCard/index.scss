@@ -1,0 +1,40 @@
+.hover-card-surface {
+    z-index: 1000000;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 16px));
+
+    &.leaving {
+        animation: hover-card-fade-out ease-in forwards;
+    }
+}
+
+.hover-card {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid rgba(var(--palette-neutral-20), 1);
+    border-radius: 6px;
+    background-color: var(--callout-background-color);
+    box-shadow: 0 6px 12px var(--callout-shadow-color);
+    color: var(--text-primary-color);
+    font-size: 12px;
+    line-height: 16px;
+    cursor: auto;
+    user-select: text;
+    animation: hover-card-fade-in 250ms ease-out;
+}
+
+@keyframes hover-card-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes hover-card-fade-out {
+    to {
+        opacity: 0;
+    }
+}

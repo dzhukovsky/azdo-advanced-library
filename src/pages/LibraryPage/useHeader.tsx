@@ -1,3 +1,10 @@
+import { ArrowCollapseAll16Regular } from '@fluentui/react-icons/svg/arrow-collapse-all';
+import { ArrowExpandAll16Regular } from '@fluentui/react-icons/svg/arrow-expand-all';
+import {
+  EqualOff16Filled,
+  EqualOff16Regular,
+} from '@fluentui/react-icons/svg/equal-off';
+import { bundleIcon } from '@fluentui/react-icons/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from 'azure-devops-ui/Button';
 import type { ObservableValue } from 'azure-devops-ui/Core/Observable';
@@ -13,6 +20,8 @@ import { saveLibraryChanges } from '@/features/save-changes/saveLibraryChanges';
 import { secureFilesQueryKey } from '@/features/secure-files/hooks/useSecureFiles';
 import { variableGroupsQueryKey } from '@/features/variable-groups/hooks/useVariableGroups';
 
+const HideIdenticalIcon = bundleIcon(EqualOff16Filled, EqualOff16Regular);
+
 export const useHeader = (
   filter: IFilter,
   setTabContainerKey: (updater: (prevId: number) => number) => void,
@@ -24,8 +33,6 @@ export const useHeader = (
   // Present only while a matrix tab is on screen — the Home tab has no columns
   // to compare.
   matrixToggles?: {
-    showComparison: boolean;
-    setShowComparison: (value: boolean) => void;
     hideEqualValues: boolean;
     setHideEqualValues: (value: boolean) => void;
     allFoldersExpanded: boolean;
@@ -156,19 +163,14 @@ export const useHeader = (
           <div className="flex-row">
             <Button
               subtle
+              text={matrixToggles.allFoldersExpanded ? 'Collapse' : 'Expand'}
               iconProps={{
-                iconName: matrixToggles.allFoldersExpanded
-                  ? 'ChevronFold10'
-                  : 'ChevronUnfold10',
-                className: 'font-weight-normal',
-              }}
-              ariaLabel="Expand all folders"
-              ariaPressed={matrixToggles.allFoldersExpanded}
-              className="comparison-toggle"
-              tooltipProps={{
-                text: matrixToggles.allFoldersExpanded
-                  ? 'Collapse all folders'
-                  : 'Expand all folders',
+                render: (className) =>
+                  matrixToggles.allFoldersExpanded ? (
+                    <ArrowCollapseAll16Regular className={className} />
+                  ) : (
+                    <ArrowExpandAll16Regular className={className} />
+                  ),
               }}
               onClick={() => {
                 const expanded = !matrixToggles.allFoldersExpanded;
@@ -178,38 +180,19 @@ export const useHeader = (
             />
             <Button
               subtle
+              text="Hide identical"
               iconProps={{
-                iconName: 'DiffInline',
-                className: 'font-weight-normal',
+                render: (className) => (
+                  <HideIdenticalIcon
+                    className={className}
+                    filled={matrixToggles.hideEqualValues}
+                  />
+                ),
               }}
-              ariaLabel="Differences only"
               ariaPressed={matrixToggles.hideEqualValues}
               className="comparison-toggle"
-              tooltipProps={{
-                text: matrixToggles.hideEqualValues
-                  ? 'Show all rows'
-                  : 'Show only rows that differ',
-              }}
               onClick={() =>
                 matrixToggles.setHideEqualValues(!matrixToggles.hideEqualValues)
-              }
-            />
-            <Button
-              subtle
-              iconProps={{
-                iconName: 'DiffSideBySide',
-                className: 'font-weight-normal',
-              }}
-              ariaLabel="Row comparison"
-              ariaPressed={matrixToggles.showComparison}
-              className="comparison-toggle"
-              tooltipProps={{
-                text: matrixToggles.showComparison
-                  ? 'Hide row comparison'
-                  : 'Show row comparison',
-              }}
-              onClick={() =>
-                matrixToggles.setShowComparison(!matrixToggles.showComparison)
               }
             />
           </div>

@@ -11,7 +11,6 @@ export const useTabs = (
   setQueryParams: QueryParamsSetter<{ tab: string }>,
   filter: IFilter,
   onTabContextChange: (model: LibraryTabModel | undefined) => void,
-  showComparison: boolean,
   hideEqualValues: boolean,
 ) => {
   tab = tab?.toLowerCase() || 'home';
@@ -44,7 +43,6 @@ export const useTabs = (
             filter={filter}
             groupIds={view.groupIds}
             groupingPatterns={view.groupingPatterns}
-            showComparison={showComparison}
             hideEqualValues={hideEqualValues}
             onTabContextChange={onTabContextChange}
           />
@@ -53,7 +51,7 @@ export const useTabs = (
     }
 
     return result;
-  }, [filter, onTabContextChange, views, showComparison, hideEqualValues]);
+  }, [filter, onTabContextChange, views, hideEqualValues]);
 
   const currentTab = tabs[tab];
 
