@@ -11,7 +11,8 @@ import type {
   ITreeItem,
   ITreeItemProvider,
 } from 'azure-devops-ui/Utilities/TreeItemProvider';
-import { useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
+import { unstable_batchedUpdates } from 'react-dom';
 import type { ObservableMatrixVariable } from '@/features/variable-groups/models';
 import { logoUrl } from '@/shared/assets/logo';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -99,9 +100,31 @@ export const createFilterFunc =
     }
   };
 
+const MIN_COLUMN_WIDTH = 100;
+
+export const resizeColumn = (
+  widths: number[],
+  index: number,
+  width: number,
+): number[] => {
+  const [current = 0, ...right] = widths.slice(index);
+  const total =
+    current + right.reduce((sum, rightWidth) => sum + rightWidth, 0);
+  const resized = Math.min(
+    Math.max(width, Math.min(current, MIN_COLUMN_WIDTH)),
+    Math.max(current, total - right.length * MIN_COLUMN_WIDTH),
+  );
+  return [
+    ...widths.slice(0, index),
+    resized,
+    ...right.map(() => (total - resized) / right.length),
+  ];
+};
+
 const useColumns = (
   groupNames: VariableGroupName[],
   itemProvider: ITreeItemProvider<MatrixTreeItem>,
+  containerRef: RefObject<HTMLDivElement>,
 ) => {
   const columns = useMemo(() => {
     const onSize = (
@@ -109,10 +132,23 @@ const useColumns = (
       index: number,
       width: number,
     ) => {
-      const column = columns[index];
-      if (column) {
-        (column.width as ObservableValue<number>).value = width;
-      }
+      const cells = containerRef.current?.querySelectorAll(
+        'th[data-column-index]',
+      );
+      if (cells?.length !== columns.length) return;
+      const widths = resizeColumn(
+        Array.from(cells, (cell) => cell.getBoundingClientRect().width),
+        index,
+        width,
+      );
+      unstable_batchedUpdates(() => {
+        widths.forEach((columnWidth, i) => {
+          const column = columns[i];
+          if (column) {
+            (column.width as ObservableValue<number>).value = -columnWidth;
+          }
+        });
+      });
     };
 
     const hasFolders = itemProvider.roots.some(
@@ -127,17 +163,17 @@ const useColumns = (
       createNameColumn({
         id: 'name',
         name: 'Name',
-        onSize,
+        onSize: groupNames.length ? onSize : undefined,
         width: new ObservableValue(-20),
         className: css(!hasFolders && 'padding-left-12'),
         contentClassName: 'padding-vertical-0 padding-right-0',
         ...getRenderers('name', renderers, itemProvider),
       }),
-      ...groupNames.map<ITreeColumn<MatrixTreeItem>>((groupName) =>
+      ...groupNames.map<ITreeColumn<MatrixTreeItem>>((groupName, index) =>
         createActionColumn({
           id: groupName.id.toString(),
           name: groupName.name,
-          onSize,
+          onSize: index < groupNames.length - 1 ? onSize : undefined,
           width: new ObservableValue(-15),
           ...getRenderers(
             'value',
@@ -151,7 +187,7 @@ const useColumns = (
     ];
 
     return columns;
-  }, [groupNames, itemProvider]);
+  }, [groupNames, itemProvider, containerRef]);
 
   return { columns };
 };
@@ -183,10 +219,10 @@ export const MatrixTree = ({
     filter,
     filterFunc,
   );
-  const { columns } = useColumns(groupNames, filteredItems);
+  const treeContainerRef = useRef<HTMLDivElement>(null);
+  const { columns } = useColumns(groupNames, filteredItems, treeContainerRef);
 
   const renderRow = useRowRenderer(columns);
-  const treeContainerRef = useRef<HTMLDivElement>(null);
   const hasFilter = !!filter.getFilterItemValue<string>('keyword');
   return (
     (!loading && isEmpty && (
