@@ -452,6 +452,37 @@ describe('HoverCard', () => {
     expect(card()).not.toBeNull();
   });
 
+  test('focus inside the card does not reach the host', () => {
+    jest.useFakeTimers();
+    const onHostFocus = mock();
+    const onHostBlur = mock();
+    const container = render(
+      // biome-ignore lint/a11y/noStaticElementInteractions: test host that records bubbled events
+      <div onFocus={onHostFocus} onBlur={onHostBlur}>
+        <HoverCard renderContent={() => <button type="button">details</button>}>
+          <span />
+        </HoverCard>
+      </div>,
+    );
+    const anchor = container.querySelector('span');
+    if (!anchor) {
+      throw new Error('anchor not rendered');
+    }
+    hover(anchor);
+    const content = card()?.querySelector('button');
+    if (!content) {
+      throw new Error('card not shown');
+    }
+
+    act(() => {
+      content.focus();
+      content.blur();
+    });
+
+    expect(onHostFocus).not.toHaveBeenCalled();
+    expect(onHostBlur).not.toHaveBeenCalled();
+  });
+
   test('closes when the anchor that owns it unmounts', () => {
     jest.useFakeTimers();
     const container = document.createElement('div');

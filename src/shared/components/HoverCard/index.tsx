@@ -352,6 +352,8 @@ export function HoverCard({
             onClick={stopPropagation}
             onDoubleClick={stopPropagation}
             onKeyDown={stopPropagation}
+            onFocus={stopPropagation}
+            onBlur={stopPropagation}
           >
             {renderContent()}
           </div>,
